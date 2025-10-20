@@ -1,0 +1,53 @@
+/* Best Price SPA */
+const API_KEY = "e50ba2399be9404c8a9f21e38e38202a"; // <- Inserisci qui la tua chiave SerpAPI
+const queryInput = document.getElementById('queryInput');
+const fileInput = document.getElementById('fileInput');
+const searchBtn = document.getElementById('searchBtn');
+const resultsEl = document.getElementById('results');
+const statusEl = document.getElementById('status');
+const themeToggle = document.getElementById('themeToggle');
+
+themeToggle.addEventListener('change', ()=>{
+  document.body.setAttribute('data-theme', themeToggle.checked ? 'bestgray':'light');
+});
+
+async function searchProduct(query){
+  if(!query){ setStatus('Inserisci una query'); return; }
+  setStatus('Ricerca in corso...');
+  try{
+    const params = new URLSearchParams({engine:'google_shopping', q:query, api_key:API_KEY});
+    const url = `https://serpapi.com/search.json?${params.toString()}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const items = (data.shopping_results||[]).slice(0,20).map(item=>({
+      title:item.title||'',
+      price:item.price||'0',
+      currency:'€',
+      link:item.link||'#',
+      image:item.thumbnail||'https://via.placeholder.com/80',
+      site:item.source||''
+    }));
+    renderResults(items);
+  }catch(e){ console.error(e); setStatus('Errore API'); }
+}
+
+function renderResults(items){
+  resultsEl.innerHTML='';
+  items.forEach(it=>{
+    const li = document.createElement('li');
+    li.className='item';
+    li.innerHTML=`<img src="${it.image}" alt="${it.title}">
+      <div>
+        <div>${it.title}</div>
+        <div>${it.currency} ${it.price}</div>
+        <div>${it.site}</div>
+        <div><a href="${it.link}" target="_blank">Apri</a></div>
+      </div>`;
+    resultsEl.appendChild(li);
+  });
+  setStatus(`Trovati ${items.length} risultati`);
+}
+
+function setStatus(text){ statusEl.textContent=text; }
+
+searchBtn.addEventListener('click', ()=>searchProduct(queryInput.value));
